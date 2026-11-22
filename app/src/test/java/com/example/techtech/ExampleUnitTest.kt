@@ -28,7 +28,14 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun generate_count() {
-        assertEquals(4, FakeGenerator.generate("DevOps terms", 4).size)
+    fun checkWord_shortSentence() {
+        val problems = SentenceChecker.checkWord("deploy it", "deploy")
+        assertEquals(1, problems.size)
+    }
+
+    @Test
+    fun builtInDeck_found() {
+        assertNotNull(BuiltInDecks.find("Dublin pub slang"))
+        assertNull(BuiltInDecks.find("cooking"))
     }
 }

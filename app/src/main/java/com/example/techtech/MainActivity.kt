@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.techtech.ui.theme.TechtechTheme
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -146,12 +145,19 @@ fun GenerateScreen(savedCount: Int, onSaved: () -> Unit, modifier: Modifier = Mo
                 } else {
                     scope.launch {
                         loading = true
-                        delay(1000) // fake loading for now, will be an api call later
-                        val result = FakeGenerator.generate(t, count.toInt())
-                        cards.clear()
-                        cards.addAll(result)
-                        checked.clear()
-                        for (c in result) checked.add(c.word)
+                        try {
+                            val result = withContext(Dispatchers.IO) { WordApi.generateDeck(t, count.toInt()) }
+                            if (result.isEmpty()) {
+                                Toast.makeText(context, "No words found, try another topic", Toast.LENGTH_SHORT).show()
+                            }
+                            cards.clear()
+                            cards.addAll(result)
+                            checked.clear()
+                            for (c in result) checked.add(c.word)
+                        } catch (e: Exception) {
+                            Log.e("techtech", "generate failed", e)
+                            Toast.makeText(context, "Can't load words, check the internet connection", Toast.LENGTH_LONG).show()
+                        }
                         loading = false
                     }
                 }

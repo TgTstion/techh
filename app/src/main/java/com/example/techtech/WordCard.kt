@@ -13,8 +13,8 @@ data class WordCard(
     val status: String = "new" // new / learned / repeat
 )
 
-// no API yet so the words are just hardcoded for now
-object FakeGenerator {
+// hand written decks for the quick topics, other topics come from WordApi
+object BuiltInDecks {
 
     val devops = listOf(
         WordCard(
@@ -151,16 +151,13 @@ object FakeGenerator {
         )
     )
 
-    fun generate(topic: String, count: Int): List<WordCard> {
+    // null if the topic doesn't match any of the built in decks
+    fun find(topic: String): List<WordCard>? {
         val t = topic.lowercase()
-        var list = devops + dublin + gaming
-        if (t.contains("slang") || t.contains("dublin") || t.contains("irish") || t.contains("pub")) {
-            list = dublin
-        } else if (t.contains("gam")) {
-            list = gaming
-        } else if (t.contains("dev") || t.contains("program") || t.contains("code")) {
-            list = devops
-        }
-        return list.shuffled().take(count).map { it.copy(topic = topic) }
+        // devops first, otherwise "programming" would match "gam"
+        if (t.contains("devops") || t.contains("program") || t.contains("code")) return devops
+        if (t.contains("dublin") || t.contains("irish") || t.contains("pub")) return dublin
+        if (t.contains("gam")) return gaming
+        return null
     }
 }
