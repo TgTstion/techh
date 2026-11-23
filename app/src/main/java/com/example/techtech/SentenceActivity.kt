@@ -1,6 +1,7 @@
 package com.example.techtech
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -32,8 +33,9 @@ import androidx.compose.ui.unit.sp
 import com.example.techtech.ui.theme.NeutralColor
 import com.example.techtech.ui.theme.SlangColor
 import com.example.techtech.ui.theme.TechtechTheme
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SentenceActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,13 +61,16 @@ fun SentenceScreen(word: String, example: String, goBack: () -> Unit, modifier: 
     var sentence by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
     var problems by remember { mutableStateOf<List<String>?>(null) }
+    var offline by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.padding(16.dp)) {
         TextButton(onClick = goBack) { Text("< Back") }
 
         Text("Use this word in a sentence:")
         Text(word, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        Text("Example: $example", fontStyle = FontStyle.Italic, fontSize = 13.sp, color = Color.Gray)
+        if (example != "") {
+            Text("Example: $example", fontStyle = FontStyle.Italic, fontSize = 13.sp, color = Color.Gray)
+        }
 
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(
@@ -80,8 +85,16 @@ fun SentenceScreen(word: String, example: String, goBack: () -> Unit, modifier: 
             onClick = {
                 scope.launch {
                     checking = true
-                    delay(700)
-                    problems = SentenceChecker.check(sentence, word)
+                    val text = sentence.trim()
+                    try {
+                        val grammar = withContext(Dispatchers.IO) { GrammarApi.check(text) }
+                        problems = SentenceChecker.checkWord(text, word) + grammar
+                        offline = false
+                    } catch (e: Exception) {
+                        Log.e("techtech", "grammar check failed", e)
+                        problems = SentenceChecker.check(text, word)
+                        offline = true
+                    }
                     checking = false
                 }
             },
@@ -108,14 +121,23 @@ fun SentenceScreen(word: String, example: String, goBack: () -> Unit, modifier: 
                     Text("- $s", color = SlangColor)
                 }
             }
+            if (offline) {
+                Text(
+                    "No internet, only the basic check was done",
+                    fontSize = 12.sp,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
         }
     }
 }
 
-// TODO real grammar check with an API, for now just some basic rules
+// basic rules, used when there is no internet. the real grammar check is GrammarApi
 object SentenceChecker {
 
-    fun check(sentence: String, word: String): List<String> {
+    // is the word there and is the sentence long enough, the API can't check this
+    fun checkWord(sentence: String, word: String): List<String> {
         val problems = mutableListOf<String>()
         val s = sentence.trim()
 
@@ -127,6 +149,13 @@ object SentenceChecker {
         if (s.split(" ").size < 4) {
             problems.add("too short, add more context")
         }
+        return problems
+    }
+
+    fun check(sentence: String, word: String): List<String> {
+        val problems = checkWord(sentence, word).toMutableList()
+        val s = sentence.trim()
+
         if (s.isNotEmpty() && !s[0].isUpperCase()) {
             problems.add("start with a capital letter")
         }
