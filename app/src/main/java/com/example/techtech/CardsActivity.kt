@@ -297,10 +297,10 @@ fun CardsScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
-                        val text = card.word + " " + card.transcription + " - " + card.meaning +
-                                "\n\nExample: " + card.example1 +
-                                "\nDon't say: " + card.antiExample +
-                                "\n\n(from techtech app)"
+                        var text = card.word + " " + card.transcription + " - " + card.meaning
+                        if (card.example1 != "") text += "\n\nExample: " + card.example1
+                        if (card.antiExample != "") text += "\nDon't say: " + card.antiExample
+                        text += "\n\n(from techtech app)"
                         val sendIntent = Intent(Intent.ACTION_SEND)
                         sendIntent.putExtra(Intent.EXTRA_TEXT, text)
                         sendIntent.type = "text/plain"
@@ -361,21 +361,26 @@ fun WordCardView(card: WordCard) {
             Spacer(Modifier.height(8.dp))
             Text(card.meaning, fontSize = 17.sp)
 
-            Spacer(Modifier.height(12.dp))
-            Text("Examples", fontWeight = FontWeight.Bold)
-            Text("1. " + card.example1)
-            Text("2. " + card.example2)
+            // cards from the dictionary API don't always have examples or an anti-example
+            if (card.example1 != "") {
+                Spacer(Modifier.height(12.dp))
+                Text("Examples", fontWeight = FontWeight.Bold)
+                Text("1. " + card.example1)
+                if (card.example2 != "") Text("2. " + card.example2)
+            }
 
-            Spacer(Modifier.height(12.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(AntiRed, RoundedCornerShape(8.dp))
-                    .padding(10.dp)
-            ) {
-                Text("Don't say it like this", fontWeight = FontWeight.Bold, color = SlangColor)
-                Text(card.antiExample, fontStyle = FontStyle.Italic, color = Color.Black)
-                Text(card.antiNote, fontSize = 13.sp, color = Color.DarkGray)
+            if (card.antiExample != "") {
+                Spacer(Modifier.height(12.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(AntiRed, RoundedCornerShape(8.dp))
+                        .padding(10.dp)
+                ) {
+                    Text("Don't say it like this", fontWeight = FontWeight.Bold, color = SlangColor)
+                    Text(card.antiExample, fontStyle = FontStyle.Italic, color = Color.Black)
+                    Text(card.antiNote, fontSize = 13.sp, color = Color.DarkGray)
+                }
             }
         }
     }
