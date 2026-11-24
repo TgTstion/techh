@@ -9,6 +9,7 @@ import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,6 +50,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.techtech.ui.theme.AntiRed
 import com.example.techtech.ui.theme.FormalColor
 import com.example.techtech.ui.theme.InformalColor
@@ -165,10 +169,15 @@ fun CardsScreen(
         Toast.makeText(context, "Shuffled", Toast.LENGTH_SHORT).show()
     }
 
-    DisposableEffect(Unit) {
+    // sensors are only on while this screen is visible,
+    // registered in ON_RESUME and removed in ON_PAUSE so they don't drain the battery
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val proximity = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+        if (accelerometer == null) Log.w("techtech", "no accelerometer, tilt and shake won't work")
+        if (proximity == null) Log.w("techtech", "no proximity sensor, phone to ear won't work")
 
         var tilted = false
         var lastShake = 0L
@@ -212,14 +221,24 @@ fun CardsScreen(
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
 
-        if (accelerometer != null) {
-            sensorManager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (accelerometer != null) {
+                    sensorManager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
+                }
+                if (proximity != null) {
+                    sensorManager.registerListener(listener, proximity, SensorManager.SENSOR_DELAY_NORMAL)
+                }
+                Log.d("techtech", "sensors on")
+            } else if (event == Lifecycle.Event.ON_PAUSE) {
+                sensorManager.unregisterListener(listener)
+                Log.d("techtech", "sensors off")
+            }
         }
-        if (proximity != null) {
-            sensorManager.registerListener(listener, proximity, SensorManager.SENSOR_DELAY_NORMAL)
-        }
+        lifecycleOwner.lifecycle.addObserver(observer)
 
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             sensorManager.unregisterListener(listener)
         }
     }
