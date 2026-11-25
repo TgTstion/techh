@@ -25,17 +25,33 @@ object WordApi {
         }
     }
 
+    // rel_trg = words that often come up together with the topic (shop -> bakery, grocery, barber)
+    // ml = words with a similar meaning, only used if rel_trg didn't find enough
+    // (ml alone gives weird stuff, for "shop" it returns betray, snitch etc)
     fun relatedWords(topic: String, max: Int): List<String> {
-        val q = URLEncoder.encode(topic, "UTF-8")
-        val json = get("https://api.datamuse.com/words?ml=$q&max=$max") ?: return emptyList()
-        val arr = JSONArray(json)
+        val q = URLEncoder.encode(topic.lowercase(), "UTF-8")
         val words = mutableListOf<String>()
-        for (i in 0 until arr.length()) {
-            val w = arr.getJSONObject(i).getString("word")
-            // the dictionary doesn't know most phrases so only take single words
-            if (!w.contains(" ")) words.add(w)
+        addWords(words, "https://api.datamuse.com/words?rel_trg=$q&max=$max", topic)
+        if (words.size < max / 2) {
+            addWords(words, "https://api.datamuse.com/words?ml=$q&max=$max", topic)
         }
         return words
+    }
+
+    private val badWords = listOf("shit", "fuck", "crap", "damn", "piss", "ass", "bitch")
+
+    private fun addWords(words: MutableList<String>, url: String, topic: String) {
+        val json = get(url) ?: return
+        val arr = JSONArray(json)
+        for (i in 0 until arr.length()) {
+            val w = arr.getJSONObject(i).getString("word")
+            // skip phrases (the dictionary doesn't know most of them), very short words,
+            // the topic itself and plurals of words we already have (store / stores)
+            if (w.contains(" ") || w.length < 3) continue
+            if (w == topic.lowercase() || w in badWords || w in words) continue
+            if (w.endsWith("s") && w.dropLast(1) in words) continue
+            words.add(w)
+        }
     }
 
     fun lookUp(word: String, topic: String): WordCard? {
