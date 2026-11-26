@@ -1,11 +1,14 @@
 package com.example.techtech
 
+import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -101,6 +104,60 @@ fun GenerateScreen(savedCount: Int, onSaved: () -> Unit, modifier: Modifier = Mo
     val checked = remember { mutableStateListOf<String>() }
     var savedTopic by remember { mutableStateOf("") }
 
+    fun generate(t: String) {
+        scope.launch {
+            loading = true
+            try {
+                val result = withContext(Dispatchers.IO) { WordApi.generateDeck(t, count.toInt()) }
+                if (result.isEmpty()) {
+                    Toast.makeText(context, "No words found, try another topic", Toast.LENGTH_SHORT).show()
+                }
+                cards.clear()
+                cards.addAll(result)
+                checked.clear()
+                for (c in result) checked.add(c.word)
+            } catch (e: Exception) {
+                Log.e("techtech", "generate failed", e)
+                Toast.makeText(context, "Can't load words, check the internet connection", Toast.LENGTH_LONG).show()
+            }
+            loading = false
+        }
+    }
+
+    fun nearMe() {
+        scope.launch {
+            loading = true
+            val place = withContext(Dispatchers.IO) {
+                try {
+                    val location = LocationHelper.getLocation(context)
+                    if (location == null) null else LocationHelper.getPlace(context, location)
+                } catch (e: Exception) {
+                    Log.e("techtech", "location failed", e)
+                    null
+                }
+            }
+            loading = false
+            if (place == null) {
+                Toast.makeText(context, "Can't find where you are, type a topic instead", Toast.LENGTH_LONG).show()
+            } else {
+                Log.d("techtech", "location: ${place.city}, ${place.country}")
+                Toast.makeText(context, "You're in ${place.city}", Toast.LENGTH_SHORT).show()
+                topic = LocationHelper.topicFor(place)
+                generate(topic)
+            }
+        }
+    }
+
+    val locationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result.values.any { it }) {
+            nearMe()
+        } else {
+            Toast.makeText(context, "Location permission is needed for Near me", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -127,6 +184,22 @@ fun GenerateScreen(savedCount: Int, onSaved: () -> Unit, modifier: Modifier = Mo
             AssistChip(onClick = { topic = "DevOps terms" }, label = { Text("DevOps terms") })
             AssistChip(onClick = { topic = "Dublin pub slang" }, label = { Text("Dublin pub slang") })
             AssistChip(onClick = { topic = "Gaming chat" }, label = { Text("Gaming chat") })
+            AssistChip(
+                onClick = {
+                    if (LocationHelper.hasPermission(context)) {
+                        nearMe()
+                    } else {
+                        locationPermission.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
+                        )
+                    }
+                },
+                enabled = !loading,
+                label = { Text("Near me") }
+            )
         }
 
         Text("Number of words: " + count.toInt())
@@ -143,23 +216,7 @@ fun GenerateScreen(savedCount: Int, onSaved: () -> Unit, modifier: Modifier = Mo
                 if (t.length < 2 || t.length > 40) {
                     Toast.makeText(context, "Topic must be 2-40 characters", Toast.LENGTH_SHORT).show()
                 } else {
-                    scope.launch {
-                        loading = true
-                        try {
-                            val result = withContext(Dispatchers.IO) { WordApi.generateDeck(t, count.toInt()) }
-                            if (result.isEmpty()) {
-                                Toast.makeText(context, "No words found, try another topic", Toast.LENGTH_SHORT).show()
-                            }
-                            cards.clear()
-                            cards.addAll(result)
-                            checked.clear()
-                            for (c in result) checked.add(c.word)
-                        } catch (e: Exception) {
-                            Log.e("techtech", "generate failed", e)
-                            Toast.makeText(context, "Can't load words, check the internet connection", Toast.LENGTH_LONG).show()
-                        }
-                        loading = false
-                    }
+                    generate(t)
                 }
             },
             enabled = !loading,
