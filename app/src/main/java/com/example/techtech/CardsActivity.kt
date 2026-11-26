@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,13 +81,25 @@ class CardsActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         val topic = intent.getStringExtra("topic") ?: ""
 
         setContent {
-            TechtechTheme {
+            // light sensor value in lux, -1 until the first reading (or if there is no sensor)
+            var lux by remember { mutableFloatStateOf(-1f) }
+            var darkMode by remember { mutableStateOf(false) }
+
+            TechtechTheme(darkTheme = darkMode) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     CardsScreen(
                         mode = mode,
                         topic = topic,
                         speak = { speak(it) },
                         goBack = { finish() },
+                        lux = lux,
+                        darkMode = darkMode,
+                        onLightChanged = { value ->
+                            lux = value
+                            // two different limits so it doesn't keep switching when the light is around 20 lx
+                            if (value < 10f) darkMode = true
+                            if (value > 30f) darkMode = false
+                        },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -122,6 +135,9 @@ fun CardsScreen(
     topic: String,
     speak: (String) -> Unit,
     goBack: () -> Unit,
+    lux: Float,
+    darkMode: Boolean,
+    onLightChanged: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -176,6 +192,8 @@ fun CardsScreen(
         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val proximity = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+        val light = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
+        if (light == null) Log.w("techtech", "no light sensor, dark mode won't switch")
         if (accelerometer == null) Log.w("techtech", "no accelerometer, tilt and shake won't work")
         if (proximity == null) Log.w("techtech", "no proximity sensor, phone to ear won't work")
 
@@ -209,6 +227,10 @@ fun CardsScreen(
                     if (abs(x) < 3) tilted = false
                 }
 
+                if (event.sensor.type == Sensor.TYPE_LIGHT) {
+                    onLightChanged(event.values[0])
+                }
+
                 if (event.sensor.type == Sensor.TYPE_PROXIMITY) {
                     val near = event.values[0] < event.sensor.maximumRange
                     if (near && !wasNear && index < cards.size) {
@@ -228,6 +250,9 @@ fun CardsScreen(
                 }
                 if (proximity != null) {
                     sensorManager.registerListener(listener, proximity, SensorManager.SENSOR_DELAY_NORMAL)
+                }
+                if (light != null) {
+                    sensorManager.registerListener(listener, light, SensorManager.SENSOR_DELAY_NORMAL)
                 }
                 Log.d("techtech", "sensors on")
             } else if (event == Lifecycle.Event.ON_PAUSE) {
@@ -262,6 +287,13 @@ fun CardsScreen(
             fontSize = 12.sp,
             color = Color.Gray
         )
+        if (lux >= 0) {
+            Text(
+                "Light: " + lux.toInt() + " lx" + if (darkMode) " - dark mode for reading in the dark" else "",
+                fontSize = 12.sp,
+                color = Color.Gray
+            )
+        }
         Spacer(Modifier.height(8.dp))
 
         if (!loaded) {
