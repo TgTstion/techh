@@ -14,8 +14,11 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,8 +48,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -148,6 +155,10 @@ fun CardsScreen(
     var loaded by remember { mutableStateOf(false) }
     var learned by remember { mutableIntStateOf(0) }
     var repeat by remember { mutableIntStateOf(0) }
+
+    // how far the card is dragged, and how far it has to go to count as a swipe
+    val offsetX = remember { Animatable(0f) }
+    val swipeLimit = with(LocalDensity.current) { 120.dp.toPx() }
 
     LaunchedEffect(Unit) {
         val all = withContext(Dispatchers.IO) { CardStorage.load(context) }
@@ -283,7 +294,7 @@ fun CardsScreen(
             if (index < cards.size) Text("${index + 1}/${cards.size}")
         }
         Text(
-            "Tilt right = learned, tilt left = repeat, shake = shuffle, phone to ear = listen",
+            "Swipe or tilt: right = learned, left = repeat. Shake = shuffle, phone to ear = listen",
             fontSize = 12.sp,
             color = Color.Gray
         )
@@ -309,12 +320,55 @@ fun CardsScreen(
         } else {
             val card = cards[index]
 
-            Column(
+            // swipe: the card follows the finger, if it goes far enough it flies away
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth()
             ) {
-                WordCardView(card)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            translationX = offsetX.value
+                            rotationZ = offsetX.value / 40f
+                        }
+                        .pointerInput(index, cards.size) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    scope.launch {
+                                        if (offsetX.value > swipeLimit) {
+                                            offsetX.animateTo(size.width * 1.5f)
+                                            markLearned()
+                                        } else if (offsetX.value < -swipeLimit) {
+                                            offsetX.animateTo(-size.width * 1.5f)
+                                            markRepeat()
+                                        } else {
+                                            offsetX.animateTo(0f)
+                                            return@launch
+                                        }
+                                        offsetX.snapTo(0f)
+                                    }
+                                },
+                                onDragCancel = { scope.launch { offsetX.animateTo(0f) } },
+                                onHorizontalDrag = { change, dragAmount ->
+                                    change.consume()
+                                    scope.launch { offsetX.snapTo(offsetX.value + dragAmount) }
+                                }
+                            )
+                        }
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    WordCardView(card)
+                }
+
+                // shows what will happen while you drag
+                val progress = (abs(offsetX.value) / swipeLimit).coerceAtMost(1f)
+                if (offsetX.value > 0) {
+                    SwipeLabel("LEARNED", NeutralColor, progress, Modifier.align(Alignment.TopStart))
+                } else if (offsetX.value < 0) {
+                    SwipeLabel("REPEAT", SlangColor, progress, Modifier.align(Alignment.TopEnd))
+                }
             }
 
             Spacer(Modifier.height(8.dp))
@@ -365,6 +419,20 @@ fun CardsScreen(
             }
         }
     }
+}
+
+@Composable
+fun SwipeLabel(text: String, color: Color, alpha: Float, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        color = Color.White,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier
+            .padding(12.dp)
+            .alpha(alpha)
+            .background(color, RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    )
 }
 
 @Composable
