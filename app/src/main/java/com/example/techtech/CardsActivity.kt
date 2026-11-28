@@ -16,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,13 +27,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,8 +62,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -373,51 +388,52 @@ fun CardsScreen(
 
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { markRepeat() }, modifier = Modifier.weight(1f)) { Text("Repeat") }
-                Button(onClick = { markLearned() }, modifier = Modifier.weight(1f)) { Text("Learned") }
+                OutlinedButton(onClick = { markRepeat() }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Repeat")
+                }
+                Button(onClick = { markLearned() }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Learned")
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { speak(card.word) }, modifier = Modifier.weight(1f)) { Text("Listen") }
-                OutlinedButton(onClick = { shuffle() }, modifier = Modifier.weight(1f)) { Text("Shuffle") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        var text = card.word + " " + card.transcription + " - " + card.meaning
-                        if (card.example1 != "") text += "\n\nExample: " + card.example1
-                        if (card.antiExample != "") text += "\nDon't say: " + card.antiExample
-                        text += "\n\n(from techtech app)"
-                        val sendIntent = Intent(Intent.ACTION_SEND)
-                        sendIntent.putExtra(Intent.EXTRA_TEXT, text)
-                        sendIntent.type = "text/plain"
-                        context.startActivity(Intent.createChooser(sendIntent, "Share card"))
-                    },
-                    modifier = Modifier.weight(1f)
-                ) { Text("Share") }
-                OutlinedButton(
-                    onClick = {
-                        val url = "https://youglish.com/pronounce/" + Uri.encode(card.word) + "/english"
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Can't open browser", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                ) { Text("YouGlish") }
-            }
-            Button(
-                onClick = {
-                    val intent = Intent(context, SentenceActivity::class.java)
-                    intent.putExtra("word", card.word)
-                    intent.putExtra("example", card.example1)
-                    context.startActivity(intent)
-                },
+
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                tonalElevation = 3.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Write my own sentence")
+                Row(modifier = Modifier.padding(4.dp)) {
+                    PanelButton(Icons.Default.PlayArrow, "Listen", Modifier.weight(1f)) { speak(card.word) }
+                    PanelButton(Icons.AutoMirrored.Filled.List, "Shuffle", Modifier.weight(1f)) { shuffle() }
+                    PanelButton(Icons.Default.Share, "Share", Modifier.weight(1f)) { shareCard(context, card) }
+                    PanelButton(Icons.Default.Search, "YouGlish", Modifier.weight(1f)) { openYouGlish(context, card.word) }
+                    PanelButton(Icons.Default.Edit, "Sentence", Modifier.weight(1f)) {
+                        val intent = Intent(context, SentenceActivity::class.java)
+                        intent.putExtra("word", card.word)
+                        intent.putExtra("example", card.example1)
+                        context.startActivity(intent)
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+fun PanelButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onClick() }
+            .padding(vertical = 8.dp)
+    ) {
+        Icon(icon, contentDescription = label)
+        Text(label, fontSize = 11.sp)
     }
 }
 
@@ -433,6 +449,26 @@ fun SwipeLabel(text: String, color: Color, alpha: Float, modifier: Modifier = Mo
             .background(color, RoundedCornerShape(8.dp))
             .padding(horizontal = 12.dp, vertical = 6.dp)
     )
+}
+
+fun shareCard(context: Context, card: WordCard) {
+    var text = card.word + " " + card.transcription + " - " + card.meaning
+    if (card.example1 != "") text += "\n\nExample: " + card.example1
+    if (card.antiExample != "") text += "\nDon't say: " + card.antiExample
+    text += "\n\n(from techtech app)"
+    val sendIntent = Intent(Intent.ACTION_SEND)
+    sendIntent.putExtra(Intent.EXTRA_TEXT, text)
+    sendIntent.type = "text/plain"
+    context.startActivity(Intent.createChooser(sendIntent, "Share card"))
+}
+
+fun openYouGlish(context: Context, word: String) {
+    val url = "https://youglish.com/pronounce/" + Uri.encode(word) + "/english"
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (e: Exception) {
+        Toast.makeText(context, "Can't open browser", Toast.LENGTH_SHORT).show()
+    }
 }
 
 @Composable
