@@ -52,7 +52,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -103,8 +102,6 @@ class CardsActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         val topic = intent.getStringExtra("topic") ?: ""
 
         setContent {
-            // light sensor value in lux, -1 until the first reading (or if there is no sensor)
-            var lux by remember { mutableFloatStateOf(-1f) }
             var darkMode by remember { mutableStateOf(false) }
 
             TechtechTheme(darkTheme = darkMode) {
@@ -114,10 +111,7 @@ class CardsActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         topic = topic,
                         speak = { speak(it) },
                         goBack = { finish() },
-                        lux = lux,
-                        darkMode = darkMode,
                         onLightChanged = { value ->
-                            lux = value
                             // two different limits so it doesn't keep switching when the light is around 20 lx
                             if (value < 10f) darkMode = true
                             if (value > 30f) darkMode = false
@@ -157,8 +151,6 @@ fun CardsScreen(
     topic: String,
     speak: (String) -> Unit,
     goBack: () -> Unit,
-    lux: Float,
-    darkMode: Boolean,
     onLightChanged: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -307,18 +299,6 @@ fun CardsScreen(
                 modifier = Modifier.weight(1f)
             )
             if (index < cards.size) Text("${index + 1}/${cards.size}")
-        }
-        Text(
-            "Swipe or tilt: right = learned, left = repeat. Shake = shuffle, phone to ear = listen",
-            fontSize = 12.sp,
-            color = Color.Gray
-        )
-        if (lux >= 0) {
-            Text(
-                "Light: " + lux.toInt() + " lx" + if (darkMode) " - dark mode for reading in the dark" else "",
-                fontSize = 12.sp,
-                color = Color.Gray
-            )
         }
         Spacer(Modifier.height(8.dp))
 
