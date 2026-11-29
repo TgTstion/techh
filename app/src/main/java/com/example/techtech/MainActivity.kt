@@ -13,8 +13,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,11 +21,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -60,6 +66,8 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
 
     var savedCount = mutableIntStateOf(0)
+    // topics of the saved cards, newest first, shown in the suggestions
+    var recentTopics = mutableStateListOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     GenerateScreen(
                         savedCount = savedCount.intValue,
+                        recentTopics = recentTopics,
                         onSaved = { loadCount() },
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -84,16 +93,43 @@ class MainActivity : ComponentActivity() {
 
     fun loadCount() {
         lifecycleScope.launch(Dispatchers.IO) {
-            val n = CardStorage.load(this@MainActivity).size
-            Log.d("techtech", "saved cards: $n")
-            savedCount.intValue = n
+            val cards = CardStorage.load(this@MainActivity)
+            val topics = cards.map { it.topic }.filter { it != "" }.reversed().distinct()
+            Log.d("techtech", "saved cards: ${cards.size}, topics: $topics")
+            withContext(Dispatchers.Main) {
+                savedCount.intValue = cards.size
+                recentTopics.clear()
+                recentTopics.addAll(topics)
+            }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+// the first three have hand written decks, the others are loaded from the API
+val popularTopics = listOf(
+    "DevOps terms", "Dublin pub slang", "Gaming chat",
+    "Shop", "Food", "Travel", "Football", "Music", "Weather", "Job interview", "Movies", "Health"
+)
+
 @Composable
-fun GenerateScreen(savedCount: Int, onSaved: () -> Unit, modifier: Modifier = Modifier) {
+fun MenuHeader(text: String) {
+    Text(
+        text,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp)
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GenerateScreen(
+    savedCount: Int,
+    recentTopics: List<String>,
+    onSaved: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -172,35 +208,82 @@ fun GenerateScreen(savedCount: Int, onSaved: () -> Unit, modifier: Modifier = Mo
         Text(stringResource(R.string.tagline))
         Spacer(Modifier.height(16.dp))
 
-        OutlinedTextField(
-            value = topic,
-            onValueChange = { topic = it },
-            label = { Text("Topic") },
-            placeholder = { Text("e.g. DevOps terms") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AssistChip(onClick = { topic = "DevOps terms" }, label = { Text("DevOps terms") })
-            AssistChip(onClick = { topic = "Dublin pub slang" }, label = { Text("Dublin pub slang") })
-            AssistChip(onClick = { topic = "Gaming chat" }, label = { Text("Gaming chat") })
-            AssistChip(
-                onClick = {
-                    if (LocationHelper.hasPermission(context)) {
-                        nearMe()
-                    } else {
-                        locationPermission.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
+        // dropdown with topics under the text field, works like a filter while you type
+        var menuOpen by remember { mutableStateOf(false) }
+        val typed = topic.trim()
+        fun matches(t: String) = typed == "" || t.contains(typed, ignoreCase = true)
+        val yourTopics = recentTopics.filter { matches(it) }
+        val popular = popularTopics.filter { matches(it) && yourTopics.none { y -> y.equals(it, ignoreCase = true) } }
+
+        ExposedDropdownMenuBox(
+            expanded = menuOpen,
+            onExpandedChange = { menuOpen = it }
+        ) {
+            OutlinedTextField(
+                value = topic,
+                onValueChange = {
+                    topic = it
+                    menuOpen = true
+                },
+                label = { Text("Topic") },
+                placeholder = { Text("e.g. shop, football, Dublin slang") },
+                singleLine = true,
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen) },
+                modifier = Modifier
+                    .menuAnchor(MenuAnchorType.PrimaryEditable)
+                    .fillMaxWidth()
+            )
+            ExposedDropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Near me") },
+                    leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        if (LocationHelper.hasPermission(context)) {
+                            nearMe()
+                        } else {
+                            locationPermission.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
                             )
+                        }
+                    }
+                )
+                if (yourTopics.isNotEmpty()) {
+                    MenuHeader("Your topics")
+                    for (t in yourTopics) {
+                        DropdownMenuItem(
+                            text = { Text(t) },
+                            leadingIcon = { Icon(Icons.Default.Star, contentDescription = null) },
+                            onClick = {
+                                topic = t
+                                menuOpen = false
+                                generate(t)
+                            }
                         )
                     }
-                },
-                enabled = !loading,
-                label = { Text("Near me") }
-            )
+                }
+                if (popular.isNotEmpty()) {
+                    MenuHeader("Popular")
+                    for (t in popular) {
+                        DropdownMenuItem(
+                            text = { Text(t) },
+                            onClick = {
+                                topic = t
+                                menuOpen = false
+                                generate(t)
+                            }
+                        )
+                    }
+                }
+            }
         }
+        Spacer(Modifier.height(8.dp))
 
         Text("Number of words: " + count.toInt())
         Slider(
@@ -307,6 +390,6 @@ fun GenerateScreen(savedCount: Int, onSaved: () -> Unit, modifier: Modifier = Mo
 @Composable
 fun GenerateScreenPreview() {
     TechtechTheme {
-        GenerateScreen(savedCount = 3, onSaved = {})
+        GenerateScreen(savedCount = 3, recentTopics = listOf("Shop"), onSaved = {})
     }
 }
