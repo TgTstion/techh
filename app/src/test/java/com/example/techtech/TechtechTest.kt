@@ -1,19 +1,12 @@
 package com.example.techtech
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-import org.junit.Assert.*
-
-/**
- * Example local unit test, which will execute on the development machine (host).
- *
- * See [testing documentation](http://d.android.com/tools/testing).
- */
-class ExampleUnitTest {
-    @Test
-    fun addition_isCorrect() {
-        assertEquals(4, 2 + 2)
-    }
+class TechtechTest {
 
     @Test
     fun checker_goodSentence() {
@@ -36,6 +29,12 @@ class ExampleUnitTest {
     @Test
     fun builtInDeck_found() {
         assertNotNull(BuiltInDecks.find("Dublin pub slang"))
-        assertNull(BuiltInDecks.find("cooking"))
+        assertNull(BuiltInDecks.find("shop"))
+    }
+
+    @Test
+    fun location_irelandGetsSlang() {
+        val place = LocationHelper.Place("Cork", "Ireland", "IE")
+        assertEquals("Dublin pub slang", LocationHelper.topicFor(place))
     }
 }

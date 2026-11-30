@@ -66,7 +66,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
 
     var savedCount = mutableIntStateOf(0)
-    // topics of the saved cards, newest first, shown in the suggestions
+    // saved topics, newest first
     var recentTopics = mutableStateListOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        loadCount() // so the number is right after coming back from the cards
+        loadCount()
     }
 
     fun loadCount() {
@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// the first three have hand written decks, the others are loaded from the API
+// first three are built in, the rest use the API
 val popularTopics = listOf(
     "DevOps terms", "Dublin pub slang", "Gaming chat",
     "Shop", "Food", "Travel", "Football", "Music", "Weather", "Job interview", "Movies", "Health"
@@ -208,7 +208,7 @@ fun GenerateScreen(
         Text(stringResource(R.string.tagline))
         Spacer(Modifier.height(16.dp))
 
-        // dropdown with topics under the text field, works like a filter while you type
+        // topic dropdown, filtered by what you type
         var menuOpen by remember { mutableStateOf(false) }
         val typed = topic.trim()
         fun matches(t: String) = typed == "" || t.contains(typed, ignoreCase = true)

@@ -112,7 +112,7 @@ class CardsActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         speak = { speak(it) },
                         goBack = { finish() },
                         onLightChanged = { value ->
-                            // two different limits so it doesn't keep switching when the light is around 20 lx
+                            // two limits so it doesn't flicker
                             if (value < 10f) darkMode = true
                             if (value > 30f) darkMode = false
                         },
@@ -163,7 +163,7 @@ fun CardsScreen(
     var learned by remember { mutableIntStateOf(0) }
     var repeat by remember { mutableIntStateOf(0) }
 
-    // how far the card is dragged, and how far it has to go to count as a swipe
+    // swipe offset and distance needed
     val offsetX = remember { Animatable(0f) }
     val swipeLimit = with(LocalDensity.current) { 120.dp.toPx() }
 
@@ -186,7 +186,7 @@ fun CardsScreen(
         scope.launch(Dispatchers.IO) { CardStorage.updateStatus(context, c.word, "learned") }
     }
 
-    // put the card at the end so it shows up again
+    // move to the end so it comes back
     fun markRepeat() {
         if (index >= cards.size) return
         val c = cards.removeAt(index)
@@ -203,8 +203,7 @@ fun CardsScreen(
         Toast.makeText(context, "Shuffled", Toast.LENGTH_SHORT).show()
     }
 
-    // sensors are only on while this screen is visible,
-    // registered in ON_RESUME and removed in ON_PAUSE so they don't drain the battery
+    // sensors on in ON_RESUME, off in ON_PAUSE
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -232,7 +231,7 @@ fun CardsScreen(
                         shuffle()
                     }
 
-                    // x goes negative when the phone tilts right, positive when it tilts left
+                    // x < 0 tilt right, x > 0 tilt left
                     if (!tilted && total < 12) {
                         if (x < -7) {
                             tilted = true
@@ -315,7 +314,7 @@ fun CardsScreen(
         } else {
             val card = cards[index]
 
-            // swipe: the card follows the finger, if it goes far enough it flies away
+            // swipe card
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -357,7 +356,6 @@ fun CardsScreen(
                     WordCardView(card)
                 }
 
-                // shows what will happen while you drag
                 val progress = (abs(offsetX.value) / swipeLimit).coerceAtMost(1f)
                 if (offsetX.value > 0) {
                     SwipeLabel("LEARNED", NeutralColor, progress, Modifier.align(Alignment.TopStart))
@@ -477,7 +475,7 @@ fun WordCardView(card: WordCard) {
             Spacer(Modifier.height(8.dp))
             Text(card.meaning, fontSize = 17.sp)
 
-            // cards from the dictionary API don't always have examples or an anti-example
+            // API cards can have no examples
             if (card.example1 != "") {
                 Spacer(Modifier.height(12.dp))
                 Text("Examples", fontWeight = FontWeight.Bold)

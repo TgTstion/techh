@@ -133,15 +133,15 @@ fun SentenceScreen(word: String, example: String, goBack: () -> Unit, modifier: 
     }
 }
 
-// basic rules, used when there is no internet. the real grammar check is GrammarApi
+// offline rules, used when GrammarApi fails
 object SentenceChecker {
 
-    // is the word there and is the sentence long enough, the API can't check this
+    // word used + length, the API doesn't check this
     fun checkWord(sentence: String, word: String): List<String> {
         val problems = mutableListOf<String>()
         val s = sentence.trim()
 
-        // only check the start of the word so "deployed" is ok for "deploy"
+        // start of the word so "deployed" counts
         val start = word.lowercase().take(maxOf(3, word.length - 2))
         if (!s.lowercase().contains(start)) {
             problems.add("you didn't use \"$word\"")

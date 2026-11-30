@@ -5,7 +5,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-// LanguageTool public API, free without a key (limit is 20 requests a minute)
+// LanguageTool, free, max 20 requests/min
 object GrammarApi {
 
     fun check(text: String): List<String> {

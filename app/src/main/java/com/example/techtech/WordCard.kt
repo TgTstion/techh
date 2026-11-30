@@ -13,7 +13,7 @@ data class WordCard(
     val status: String = "new" // new / learned / repeat
 )
 
-// hand written decks for the quick topics, other topics come from WordApi
+// built in decks for the quick topics
 object BuiltInDecks {
 
     val devops = listOf(
@@ -151,10 +151,10 @@ object BuiltInDecks {
         )
     )
 
-    // null if the topic doesn't match any of the built in decks
+    // null if there is no deck for this topic
     fun find(topic: String): List<WordCard>? {
         val t = topic.lowercase()
-        // devops first, otherwise "programming" would match "gam"
+        // devops first, "programming" contains "gam"
         if (t.contains("devops") || t.contains("program") || t.contains("code")) return devops
         if (t.contains("dublin") || t.contains("irish") || t.contains("pub")) return dublin
         if (t.contains("gam")) return gaming

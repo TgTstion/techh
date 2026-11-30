@@ -16,7 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.coroutines.resume
 
-// used by the "Near me" chip: location -> city -> topic for the deck
+// for "Near me": location -> city -> topic
 object LocationHelper {
 
     data class Place(val city: String, val country: String, val countryCode: String)
@@ -27,11 +27,10 @@ object LocationHelper {
         return fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED
     }
 
-    // asks for a fresh location, if nothing comes in 5 seconds uses the last known one
-    @SuppressLint("MissingPermission") // checked with hasPermission() before calling this
+    // fresh location, or the last known one after 5 sec
+    @SuppressLint("MissingPermission") // checked in hasPermission()
     suspend fun getLocation(context: Context): Location? {
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        // only returns the providers we have permission for
         val providers = lm.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
 
         val fresh = withTimeoutOrNull(5000) {
@@ -42,7 +41,7 @@ object LocationHelper {
                         if (cont.isActive) cont.resume(location)
                     }
 
-                    // these three have to be here for android 10 and older or it crashes
+                    // needed on android 10 and older
                     @Deprecated("Deprecated in Java")
                     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
                     override fun onProviderEnabled(provider: String) {}
@@ -64,10 +63,10 @@ object LocationHelper {
         return last
     }
 
-    // needs internet, call it on Dispatchers.IO
+    // needs internet, run on IO
     fun getPlace(context: Context, location: Location): Place? {
         if (!Geocoder.isPresent()) return null
-        @Suppress("DEPRECATION") // the new version is only on android 13+
+        @Suppress("DEPRECATION") // new version is android 13+ only
         val list = Geocoder(context, Locale.ENGLISH).getFromLocation(location.latitude, location.longitude, 1)
         if (list.isNullOrEmpty()) return null
 
@@ -76,7 +75,7 @@ object LocationHelper {
         return Place(city, a.countryName ?: "", a.countryCode ?: "")
     }
 
-    // in Ireland you get the Dublin slang deck, anywhere else words about the city
+    // Ireland -> Dublin slang, anywhere else -> city name
     fun topicFor(place: Place): String {
         return if (place.countryCode == "IE") "Dublin pub slang" else place.city
     }

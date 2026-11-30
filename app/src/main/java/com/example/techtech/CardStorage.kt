@@ -3,7 +3,7 @@ package com.example.techtech
 import android.content.Context
 import java.io.File
 
-// cards are saved in a txt file in internal storage, one card per line
+// one card per line in a txt file
 object CardStorage {
 
     const val FILE_NAME = "saved_cards.txt"
@@ -26,7 +26,7 @@ object CardStorage {
         for (c in cards) {
             val fields = listOf(c.word, c.transcription, c.meaning, c.level, c.example1, c.example2,
                 c.antiExample, c.antiNote, c.topic, c.status)
-            // remove | and new lines so the file doesn't break
+            // | and \n would break the format
             text += fields.joinToString("|") { it.replace("|", "/").replace("\n", " ") } + "\n"
         }
         File(context.filesDir, FILE_NAME).writeText(text)
