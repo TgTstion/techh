@@ -1,0 +1,576 @@
+{
+  "topics": [
+    {
+      "name": "DevOps & IT",
+      "keywords": [
+        "devops",
+        "dev",
+        "it",
+        "programming",
+        "code",
+        "coding",
+        "tech",
+        "software",
+        "developer",
+        "computer"
+      ],
+      "words": [
+        {
+          "word": "deploy",
+          "ipa": "/dɪˈplɔɪ/",
+          "meaning": "to release code so it runs on a server",
+          "level": "neutral",
+          "ex1": "We'll deploy the fix after lunch.",
+          "ex2": "Did you deploy to staging or straight to prod?",
+          "anti": "I deployed my lunch in the microwave.",
+          "note": "Only used for software releases (or the army). For normal things it sounds weird unless you're joking."
+        },
+        {
+          "word": "rollback",
+          "ipa": "/ˈrəʊlbæk/",
+          "meaning": "going back to the previous working version",
+          "level": "neutral",
+          "ex1": "The release broke login, so we did a rollback.",
+          "ex2": "Can we roll back to yesterday's version?",
+          "anti": "The shop did a rollback of my money.",
+          "note": "It's about versions and changes. When a shop gives your money back it's a refund."
+        },
+        {
+          "word": "hotfix",
+          "ipa": "/ˈhɒtfɪks/",
+          "meaning": "an urgent small fix pushed straight to production",
+          "level": "neutral",
+          "ex1": "We pushed a hotfix for the payment bug at 2am.",
+          "ex2": "Is this a hotfix or can it wait for the next sprint?",
+          "anti": "I'll hotfix the typo in the README next month.",
+          "note": "Hotfix means urgent. A fix that waits a month isn't hot."
+        },
+        {
+          "word": "flaky",
+          "ipa": "/ˈfleɪki/",
+          "meaning": "a test that passes or fails randomly",
+          "level": "informal",
+          "ex1": "That test is flaky, just re-run the pipeline.",
+          "ex2": "We need to sort out the flaky tests before the release.",
+          "anti": "Incident report: the production database was a bit flaky.",
+          "note": "Too casual for an official report. Say 'unstable' or 'failing intermittently'."
+        },
+        {
+          "word": "on call",
+          "ipa": "/ɒn ˈkɔːl/",
+          "meaning": "being the person who must react if something breaks",
+          "level": "neutral",
+          "ex1": "I'm on call this weekend, so I can't go hiking.",
+          "ex2": "Who's on call if the site goes down tonight?",
+          "anti": "Sorry, can't talk, I'm on call with my mom.",
+          "note": "'On a call' = talking on the phone. 'On call' = ready to fix incidents."
+        },
+        {
+          "word": "LGTM",
+          "ipa": "/ˌel dʒiː tiː ˈem/",
+          "meaning": "'looks good to me', used in code review",
+          "level": "slang",
+          "ex1": "LGTM, just fix the typo on line 40.",
+          "ex2": "Got two LGTMs, merging now.",
+          "anti": "Dear Mr. Byrne, LGTM regarding the contract.",
+          "note": "Code review shorthand. Don't use it in formal emails or outside tech."
+        },
+        {
+          "word": "ship it",
+          "ipa": "/ʃɪp ɪt/",
+          "meaning": "release it, it's ready",
+          "level": "slang",
+          "ex1": "Tests are green, ship it!",
+          "ex2": "We're shipping the new dashboard on Friday.",
+          "anti": "(only comment on a 2000-line review from your lead) Ship it.",
+          "note": "Fine between teammates, but as your only feedback on a big review it looks lazy."
+        },
+        {
+          "word": "bikeshedding",
+          "ipa": "/ˈbaɪkʃedɪŋ/",
+          "meaning": "wasting time arguing about tiny details",
+          "level": "informal",
+          "ex1": "We spent 40 minutes on the button colour, total bikeshedding.",
+          "ex2": "Let's not bikeshed the variable names, the logic matters more.",
+          "anti": "I'm bikeshedding this weekend, building a shed for my bike.",
+          "note": "Nothing to do with real sheds, it's always about pointless arguments."
+        }
+      ]
+    },
+    {
+      "name": "Dublin pub slang",
+      "keywords": [
+        "dublin",
+        "irish",
+        "ireland",
+        "pub",
+        "everyday"
+      ],
+      "words": [
+        {
+          "word": "grand",
+          "ipa": "/ɡrænd/",
+          "meaning": "fine, okay, no problem",
+          "level": "informal",
+          "ex1": "How's the new job? Ah, it's grand.",
+          "ex2": "Don't worry about the spilled pint, you're grand.",
+          "anti": "(to the bride) Your wedding was grand!",
+          "note": "In Ireland 'grand' usually means 'just ok', so it sounds like you weren't impressed."
+        },
+        {
+          "word": "craic",
+          "ipa": "/kræk/",
+          "meaning": "fun, banter, news",
+          "level": "slang",
+          "ex1": "The craic was ninety last night!",
+          "ex2": "What's the craic? Haven't seen you in ages.",
+          "anti": "Where can we get some craic after work?",
+          "note": "Sounds exactly like 'crack' (the drug). Don't put it after 'get' or 'buy'."
+        },
+        {
+          "word": "deadly",
+          "ipa": "/ˈdɛdli/",
+          "meaning": "great, brilliant",
+          "level": "slang",
+          "ex1": "You got tickets? Deadly!",
+          "ex2": "That chipper is deadly, best chips in town.",
+          "anti": "(at the doctor's) So the results are deadly?",
+          "note": "Outside casual chat 'deadly' means it can kill you. Avoid it in serious situations."
+        },
+        {
+          "word": "eejit",
+          "ipa": "/ˈiːdʒɪt/",
+          "meaning": "idiot (usually not too harsh)",
+          "level": "slang",
+          "ex1": "Ah you eejit, you left your keys in the door again.",
+          "ex2": "Some eejit parked across my driveway.",
+          "anti": "(to your new manager) Thanks for the feedback, you eejit.",
+          "note": "Friendly between mates, rude to people you don't know well."
+        },
+        {
+          "word": "giving out",
+          "ipa": "/ˌɡɪvɪŋ ˈaʊt/",
+          "meaning": "complaining or scolding someone",
+          "level": "informal",
+          "ex1": "My mam was giving out to me for coming home late.",
+          "ex2": "He's always giving out about the buses.",
+          "anti": "The company is giving out about free laptops for students.",
+          "note": "'Giving out about' means complaining, so this sounds like the company is annoyed about laptops."
+        },
+        {
+          "word": "scarlet",
+          "ipa": "/ˈskɑːrlət/",
+          "meaning": "really embarrassed",
+          "level": "informal",
+          "ex1": "I was scarlet when I called the teacher 'Mam'.",
+          "ex2": "She was scarlet for him when he fell off the stage.",
+          "anti": "I'm scarlet, I just won the lottery!",
+          "note": "It's about embarrassment, not about being happy or excited."
+        },
+        {
+          "word": "the jacks",
+          "ipa": "/ðə dʒæks/",
+          "meaning": "the toilet",
+          "level": "slang",
+          "ex1": "Where's the jacks? Downstairs on the left.",
+          "ex2": "Back in a sec, just going to the jacks.",
+          "anti": "(at a fancy hotel reception) Excuse me, where are the jacks?",
+          "note": "Fine in a pub, too rough for a posh hotel or a job interview."
+        },
+        {
+          "word": "yoke",
+          "ipa": "/jəʊk/",
+          "meaning": "a thing, whatever-you-call-it",
+          "level": "slang",
+          "ex1": "Pass me that yoke there, the remote.",
+          "ex2": "What's this yoke for?",
+          "anti": "Formal complaint: the yoke I bought in your store is broken.",
+          "note": "Very casual. Don't write it in emails or official letters."
+        }
+      ]
+    },
+    {
+      "name": "Gaming",
+      "keywords": [
+        "game",
+        "games",
+        "gaming",
+        "gamer",
+        "esports",
+        "twitch",
+        "play"
+      ],
+      "words": [
+        {
+          "word": "GG",
+          "ipa": "/ˌdʒiː ˈdʒiː/",
+          "meaning": "'good game', said at the end of a match",
+          "level": "slang",
+          "ex1": "GG everyone, close match!",
+          "ex2": "We lost, but GG, they played well.",
+          "anti": "(2 minutes into the match after one bad fight) gg",
+          "note": "Typing it early means 'we already lost' and comes across as toxic."
+        },
+        {
+          "word": "nerf",
+          "ipa": "/nɜːf/",
+          "meaning": "to make something weaker in an update",
+          "level": "slang",
+          "ex1": "They nerfed the sniper in the last patch.",
+          "ex2": "That character is way too strong, she needs a nerf.",
+          "anti": "(to HR) Why did you nerf my salary?",
+          "note": "Okay as a joke with gamers, but in a real conversation say 'cut' or 'reduce'."
+        },
+        {
+          "word": "grind",
+          "ipa": "/ɡraɪnd/",
+          "meaning": "repeating boring tasks to level up",
+          "level": "informal",
+          "ex1": "I grinded for three hours to get the rare sword.",
+          "ex2": "The early levels are a bit of a grind.",
+          "anti": "I grinded the coffee beans this morning.",
+          "note": "For coffee the past tense is 'ground'. 'Grinded' is only the gaming slang."
+        },
+        {
+          "word": "clutch",
+          "ipa": "/klʌtʃ/",
+          "meaning": "winning a tense moment when everything depends on you",
+          "level": "slang",
+          "ex1": "Last one alive against three, and he clutched it!",
+          "ex2": "That was a clutch shot in the final second.",
+          "anti": "Let's clutch the meeting at 3pm.",
+          "note": "It means succeeding under pressure, not scheduling or grabbing something."
+        },
+        {
+          "word": "noob",
+          "ipa": "/nuːb/",
+          "meaning": "a beginner (can be an insult)",
+          "level": "slang",
+          "ex1": "I'm a total noob at strategy games, go easy on me.",
+          "ex2": "Don't worry, everyone's a noob at first.",
+          "anti": "(to a new teammate who just made a mistake) Uninstall, noob.",
+          "note": "Calling yourself a noob is fine. Calling others one is usually rude."
+        },
+        {
+          "word": "tilted",
+          "ipa": "/ˈtɪltɪd/",
+          "meaning": "frustrated and playing worse because of it",
+          "level": "slang",
+          "ex1": "After three losses in a row I'm tilted, done for today.",
+          "ex2": "Don't get tilted, it's just one round.",
+          "anti": "(to a doctor) I feel a bit tilted when I stand up.",
+          "note": "Only about frustration in games. If your head is spinning say 'dizzy'."
+        },
+        {
+          "word": "buff",
+          "ipa": "/bʌf/",
+          "meaning": "to make something stronger in an update",
+          "level": "slang",
+          "ex1": "Healers got a big buff this season.",
+          "ex2": "This potion buffs your armour for a minute.",
+          "anti": "My brother goes to the gym every day, he's so buffed.",
+          "note": "A muscly person is 'buff'. 'Buffed' is for game stats (or polished floors)."
+        },
+        {
+          "word": "carry",
+          "ipa": "/ˈkæri/",
+          "meaning": "when one player wins the game for the whole team",
+          "level": "informal",
+          "ex1": "She carried the whole team with 20 kills.",
+          "ex2": "Can you carry me through this raid?",
+          "anti": "(after an average game) Lads, I carried you all again.",
+          "note": "Saying it about yourself sounds like bragging. Let other people say it."
+        }
+      ]
+    },
+    {
+      "name": "Office English",
+      "keywords": [
+        "office",
+        "work",
+        "business",
+        "email",
+        "emails",
+        "corporate",
+        "meeting",
+        "job",
+        "formal"
+      ],
+      "words": [
+        {
+          "word": "circle back",
+          "ipa": "/ˈsɜːkl bæk/",
+          "meaning": "come back to a topic later",
+          "level": "informal",
+          "ex1": "Let's circle back on the budget after lunch.",
+          "ex2": "I'll circle back with the numbers tomorrow.",
+          "anti": "I circled back to my car because I forgot my keys.",
+          "note": "At work it means returning to a topic, not physically going back somewhere."
+        },
+        {
+          "word": "touch base",
+          "ipa": "/tʌtʃ beɪs/",
+          "meaning": "contact someone briefly to check in",
+          "level": "informal",
+          "ex1": "Let's touch base next week about the launch.",
+          "ex2": "Just touching base to see if you got my email.",
+          "anti": "(text to your best friend) Just touching base re: pizza tonight.",
+          "note": "Sounds very corporate in a personal message, it can come across as cold."
+        },
+        {
+          "word": "ASAP",
+          "ipa": "/ˌeɪ es eɪ ˈpiː/",
+          "meaning": "as soon as possible",
+          "level": "neutral",
+          "ex1": "Could you send me the report ASAP?",
+          "ex2": "I'll fix the bug ASAP.",
+          "anti": "(to the CEO) Please reply ASAP.",
+          "note": "Sounds demanding to someone senior. Say 'when you get a chance' or give a date."
+        },
+        {
+          "word": "bandwidth",
+          "ipa": "/ˈbændwɪdθ/",
+          "meaning": "free time to take on more work",
+          "level": "informal",
+          "ex1": "I don't have the bandwidth for another project this month.",
+          "ex2": "Does anyone have bandwidth to review this?",
+          "anti": "My bandwidth is low today, I'm just really sad.",
+          "note": "It's about workload, not about how you feel."
+        },
+        {
+          "word": "kind regards",
+          "ipa": "/kaɪnd rɪˈɡɑːdz/",
+          "meaning": "polite way to end an email",
+          "level": "formal",
+          "ex1": "Thanks for your help. Kind regards, Anna",
+          "ex2": "Please find the invoice attached. Kind regards, Tom",
+          "anti": "(text to your mum) Home at 8. Kind regards, your son",
+          "note": "Too formal for family and friends, it sounds cold or sarcastic."
+        },
+        {
+          "word": "out of office",
+          "ipa": "/aʊt əv ˈɒfɪs/",
+          "meaning": "away from work, not available",
+          "level": "neutral",
+          "ex1": "I'm out of office until Monday.",
+          "ex2": "Did you set up your out of office reply?",
+          "anti": "I'm out of office, I'm at my desk but busy.",
+          "note": "It means you're away. If you're just busy, say you're 'heads down'."
+        },
+        {
+          "word": "heads-up",
+          "ipa": "/ˈhedz ʌp/",
+          "meaning": "a warning or info given in advance",
+          "level": "informal",
+          "ex1": "Just a heads-up, the meeting moved to 3pm.",
+          "ex2": "Thanks for the heads-up!",
+          "anti": "Formal notice: this letter is a heads-up that your contract is terminated.",
+          "note": "Too casual for serious official letters."
+        },
+        {
+          "word": "per my last email",
+          "ipa": "/pɜː maɪ lɑːst ˈiːmeɪl/",
+          "meaning": "referring back to something you already wrote",
+          "level": "formal",
+          "ex1": "Per my last email, the deadline is Friday.",
+          "ex2": "As per my last email, the files are in the shared folder.",
+          "anti": "(first reply to a new client) Per my last email, please pay now.",
+          "note": "Often reads as annoyed. 'As I mentioned before' sounds friendlier."
+        }
+      ]
+    },
+    {
+      "name": "Social media slang",
+      "keywords": [
+        "social",
+        "media",
+        "tiktok",
+        "instagram",
+        "internet",
+        "online",
+        "texting",
+        "gen z",
+        "zoomer"
+      ],
+      "words": [
+        {
+          "word": "no cap",
+          "ipa": "/nəʊ kæp/",
+          "meaning": "no lie, for real",
+          "level": "slang",
+          "ex1": "This is the best pizza in Dublin, no cap.",
+          "ex2": "No cap, I finished the whole series in one night.",
+          "anti": "(in a university essay) The results were significant, no cap.",
+          "note": "Only for casual chat, never in academic or work writing."
+        },
+        {
+          "word": "lowkey",
+          "ipa": "/ˈləʊkiː/",
+          "meaning": "a little bit, kind of secretly",
+          "level": "slang",
+          "ex1": "I'm lowkey nervous about the exam.",
+          "ex2": "This song is lowkey amazing.",
+          "anti": "I'm lowkey panicking, my kitchen is on fire!",
+          "note": "Lowkey makes things sound smaller, it doesn't fit something huge or urgent."
+        },
+        {
+          "word": "slay",
+          "ipa": "/sleɪ/",
+          "meaning": "to do something brilliantly",
+          "level": "slang",
+          "ex1": "You slayed that presentation!",
+          "ex2": "Her outfit is slaying.",
+          "anti": "(after grandad's speech at a funeral) You slayed that, grandad.",
+          "note": "Fun slang, completely the wrong tone for serious or sad events."
+        },
+        {
+          "word": "FOMO",
+          "ipa": "/ˈfəʊməʊ/",
+          "meaning": "fear of missing out",
+          "level": "informal",
+          "ex1": "I have FOMO, everyone's at the gig without me.",
+          "ex2": "Don't buy it just because of FOMO.",
+          "anti": "I have really bad FOMO of spiders.",
+          "note": "It's about missing events and experiences, not a normal fear."
+        },
+        {
+          "word": "ghost",
+          "ipa": "/ɡəʊst/",
+          "meaning": "suddenly stop replying to someone",
+          "level": "slang",
+          "ex1": "He ghosted me after the second date.",
+          "ex2": "Don't ghost the group chat, reply!",
+          "anti": "(email to a recruiter) Sorry for ghosting you for 3 weeks lol",
+          "note": "At work just apologise for the late reply, joking about ghosting looks unprofessional."
+        },
+        {
+          "word": "mid",
+          "ipa": "/mɪd/",
+          "meaning": "average, not that good",
+          "level": "slang",
+          "ex1": "The film was kind of mid.",
+          "ex2": "Honestly the burger was mid.",
+          "anti": "(to the host at a dinner party) Your food is mid.",
+          "note": "Sounds rude face to face, especially to the person who made it."
+        },
+        {
+          "word": "rizz",
+          "ipa": "/rɪz/",
+          "meaning": "charm, being good at flirting",
+          "level": "slang",
+          "ex1": "He has so much rizz, everyone likes him.",
+          "ex2": "She rizzed him up in five minutes.",
+          "anti": "(job interview) My biggest strength is my rizz.",
+          "note": "Joke slang, never use it in formal situations."
+        },
+        {
+          "word": "IYKYK",
+          "ipa": "/ˌaɪ waɪ keɪ waɪ ˈkeɪ/",
+          "meaning": "'if you know, you know', an inside joke",
+          "level": "slang",
+          "ex1": "That chipper at 2am... IYKYK.",
+          "ex2": "Monday standups, IYKYK.",
+          "anti": "(instructions for new staff) Log in with your ID, IYKYK.",
+          "note": "It leaves people out on purpose, bad when you actually need to explain something."
+        }
+      ]
+    },
+    {
+      "name": "Travel & airport",
+      "keywords": [
+        "travel",
+        "airport",
+        "flight",
+        "flights",
+        "holiday",
+        "trip",
+        "tourist",
+        "passport",
+        "hotel",
+        "plane"
+      ],
+      "words": [
+        {
+          "word": "boarding pass",
+          "ipa": "/ˈbɔːdɪŋ pɑːs/",
+          "meaning": "the document you need to get on the plane",
+          "level": "neutral",
+          "ex1": "Have your boarding pass ready at the gate.",
+          "ex2": "I downloaded my boarding pass to my phone.",
+          "anti": "Can I see your boarding pass for the bus?",
+          "note": "Only for planes and ships. On a bus or train it's just a ticket."
+        },
+        {
+          "word": "layover",
+          "ipa": "/ˈleɪəʊvə/",
+          "meaning": "a stop between two flights",
+          "level": "neutral",
+          "ex1": "We have a three-hour layover in Amsterdam.",
+          "ex2": "Is the layover long enough to leave the airport?",
+          "anti": "I had a layover at my friend's house after the party.",
+          "note": "It's a stop on a journey. Staying the night at a friend's is 'staying over'."
+        },
+        {
+          "word": "check in",
+          "ipa": "/tʃek ˈɪn/",
+          "meaning": "to register at the airport or a hotel",
+          "level": "neutral",
+          "ex1": "We need to check in two hours before the flight.",
+          "ex2": "You can check in online the day before.",
+          "anti": "Can you check in my friend? She's feeling sick.",
+          "note": "'Check in' means register. To see if someone is OK, say 'check on'."
+        },
+        {
+          "word": "red-eye",
+          "ipa": "/ˈred aɪ/",
+          "meaning": "a flight that goes overnight",
+          "level": "informal",
+          "ex1": "I took the red-eye from New York, I'm wrecked.",
+          "ex2": "Red-eyes are cheaper but you won't sleep much.",
+          "anti": "My doctor said I have a red-eye from the flight.",
+          "note": "'The red-eye' is the night flight. If your eyes hurt, say 'my eyes are red'."
+        },
+        {
+          "word": "jet lag",
+          "ipa": "/ˈdʒet læɡ/",
+          "meaning": "tiredness after flying across time zones",
+          "level": "neutral",
+          "ex1": "I've got terrible jet lag after Tokyo.",
+          "ex2": "Get some sun in the morning to beat jet lag.",
+          "anti": "I have jet lag, I just took the train from Cork.",
+          "note": "Only after crossing time zones. A long train ride just makes you tired."
+        },
+        {
+          "word": "aisle seat",
+          "ipa": "/ˈaɪl siːt/",
+          "meaning": "the seat next to the corridor on a plane",
+          "level": "neutral",
+          "ex1": "Can I get an aisle seat, please?",
+          "ex2": "I always take the aisle seat so I can stretch my legs.",
+          "anti": "Could I have an isle seat, please? (in an email)",
+          "note": "'Aisle' (silent s) is the corridor, 'isle' is a small island."
+        },
+        {
+          "word": "hand luggage",
+          "ipa": "/ˈhænd lʌɡɪdʒ/",
+          "meaning": "the bag you take into the cabin with you",
+          "level": "neutral",
+          "ex1": "Liquids in hand luggage must be under 100 ml.",
+          "ex2": "Is this bag OK as hand luggage?",
+          "anti": "I have three hand luggages.",
+          "note": "Luggage is uncountable: say 'three bags' or 'three pieces of luggage'."
+        },
+        {
+          "word": "upgrade",
+          "ipa": "/ˈʌpɡreɪd/",
+          "meaning": "moving to a better class or room",
+          "level": "neutral",
+          "ex1": "We got a free upgrade to business class!",
+          "ex2": "Is there any chance of an upgrade?",
+          "anti": "(to the cabin crew) Upgrade me now, I'm tired.",
+          "note": "Demanding it rarely works. Ask politely and with a smile."
+        }
+      ]
+    }
+  ]
+}
