@@ -24,6 +24,11 @@
         android:theme="@style/Theme.Techtech"
         tools:targetApi="31">
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="Settings"
+            android:theme="@style/Theme.Techtech" />
+        <activity
             android:name=".SentenceActivity"
             android:exported="false"
             android:label="SentenceActivity"
