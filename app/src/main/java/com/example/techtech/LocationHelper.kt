@@ -1,82 +1,94 @@
 package com.example.techtech
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
-import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.coroutines.resume
 
-// for "Near me": location -> city -> topic
+class Place(val city: String, val country: String, val countryCode: String)
+
+// coarse location is enough, we only need the city and country.
+// the location is not saved anywhere
 object LocationHelper {
 
-    data class Place(val city: String, val country: String, val countryCode: String)
+    // permission is checked in MainActivity before this is called
+    @SuppressLint("MissingPermission")
+    suspend fun getPlace(context: Context): Place? {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-    fun hasPermission(context: Context): Boolean {
-        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
-        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
-        return fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED
+        var loc: Location? = null
+        for (p in lm.getProviders(true)) {
+            val l = lm.getLastKnownLocation(p)
+            if (l != null && (loc == null || l.time > loc.time)) loc = l
+        }
+        if (loc == null) loc = waitForLocation(lm) // nothing saved yet, ask for a new one
+        if (loc == null) return null
+
+        val lat = loc.latitude
+        val lon = loc.longitude
+        return withContext(Dispatchers.IO) {
+            try {
+                val list = Geocoder(context, Locale.ENGLISH).getFromLocation(lat, lon, 1)
+                if (list.isNullOrEmpty()) {
+                    null
+                } else {
+                    val a = list[0]
+                    Place(a.locality ?: a.subAdminArea ?: "", a.countryName ?: "", a.countryCode ?: "")
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
     }
 
-    // fresh location, or the last known one after 5 sec
-    @SuppressLint("MissingPermission") // checked in hasPermission()
-    suspend fun getLocation(context: Context): Location? {
-        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val providers = lm.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
+    @SuppressLint("MissingPermission")
+    private suspend fun waitForLocation(lm: LocationManager): Location? {
+        val provider = if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) LocationManager.NETWORK_PROVIDER
+        else if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER
+        else return null
 
-        val fresh = withTimeoutOrNull(5000) {
-            suspendCancellableCoroutine<Location> { cont ->
+        return withTimeoutOrNull(10000) {
+            suspendCancellableCoroutine { cont ->
                 val listener = object : LocationListener {
                     override fun onLocationChanged(location: Location) {
                         lm.removeUpdates(this)
                         if (cont.isActive) cont.resume(location)
                     }
 
-                    // needed on android 10 and older
-                    @Deprecated("Deprecated in Java")
-                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+                    // old android versions crash without these
                     override fun onProviderEnabled(provider: String) {}
                     override fun onProviderDisabled(provider: String) {}
+                    @Deprecated("Deprecated in Java")
+                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
                 }
-                for (p in providers) {
-                    lm.requestLocationUpdates(p, 0L, 0f, listener, Looper.getMainLooper())
-                }
+                lm.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
                 cont.invokeOnCancellation { lm.removeUpdates(listener) }
             }
         }
-        if (fresh != null) return fresh
+    }
 
-        var last: Location? = null
-        for (p in lm.getProviders(true)) {
-            val l = lm.getLastKnownLocation(p) ?: continue
-            if (last == null || l.time > last.time) last = l
+    // topics that make sense for where the user is
+    fun topicsFor(place: Place): List<String> {
+        val list = mutableListOf<String>()
+        when (place.countryCode) {
+            "IE" -> list.add("Dublin pub slang")
+            "GB" -> list.add("British slang")
+            "US" -> list.add("American slang")
+            "AU" -> list.add("Australian slang")
+            "CA" -> list.add("Canadian slang")
         }
-        return last
-    }
-
-    // needs internet, run on IO
-    fun getPlace(context: Context, location: Location): Place? {
-        if (!Geocoder.isPresent()) return null
-        @Suppress("DEPRECATION") // new version is android 13+ only
-        val list = Geocoder(context, Locale.ENGLISH).getFromLocation(location.latitude, location.longitude, 1)
-        if (list.isNullOrEmpty()) return null
-
-        val a = list[0]
-        val city = a.locality ?: a.subAdminArea ?: a.adminArea ?: a.countryName ?: return null
-        return Place(city, a.countryName ?: "", a.countryCode ?: "")
-    }
-
-    // Ireland -> Dublin slang, anywhere else -> city name
-    fun topicFor(place: Place): String {
-        return if (place.countryCode == "IE") "Dublin pub slang" else place.city
+        list.add("Travel & airport")
+        if (place.city != "" && !list.contains(place.city)) list.add(place.city)
+        return list
     }
 }

@@ -1,10 +1,10 @@
 package com.example.techtech
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
-import android.util.Log
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -13,34 +13,43 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,12 +60,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.techtech.ui.theme.TechtechTheme
 import kotlinx.coroutines.Dispatchers
@@ -65,331 +74,316 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
-    var savedCount = mutableIntStateOf(0)
-    // saved topics, newest first
-    var recentTopics = mutableStateListOf<String>()
+    private val savedCount = mutableIntStateOf(0)
+    private val learnedCount = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             TechtechTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    GenerateScreen(
-                        savedCount = savedCount.intValue,
-                        recentTopics = recentTopics,
-                        onSaved = { loadCount() },
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                MainScreen(
+                    savedCount = savedCount.intValue,
+                    learnedCount = learnedCount.intValue,
+                    onSaved = { loadStats() }
+                )
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        loadCount()
+        loadStats()
     }
 
-    fun loadCount() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            val cards = CardStorage.load(this@MainActivity)
-            val topics = cards.map { it.topic }.filter { it != "" }.reversed().distinct()
-            Log.d("techtech", "saved cards: ${cards.size}, topics: $topics")
-            withContext(Dispatchers.Main) {
-                savedCount.intValue = cards.size
-                recentTopics.clear()
-                recentTopics.addAll(topics)
-            }
+    private fun loadStats() {
+        lifecycleScope.launch {
+            val stats = withContext(Dispatchers.IO) { DBHelper.get(this@MainActivity).getStats() }
+            savedCount.intValue = stats.first
+            learnedCount.intValue = stats.second
         }
     }
 }
 
-// first three are built in, the rest use the API
-val popularTopics = listOf(
-    "DevOps terms", "Dublin pub slang", "Gaming chat",
-    "Shop", "Food", "Travel", "Football", "Music", "Weather", "Job interview", "Movies", "Health"
-)
-
-@Composable
-fun MenuHeader(text: String) {
-    Text(
-        text,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp)
+fun openCards(context: Context, mode: String, deckId: Long = 0, title: String = "") {
+    context.startActivity(
+        Intent(context, CardsActivity::class.java)
+            .putExtra("mode", mode)
+            .putExtra("deck_id", deckId)
+            .putExtra("title", title)
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GenerateScreen(
-    savedCount: Int,
-    recentTopics: List<String>,
-    onSaved: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun MainScreen(savedCount: Int, learnedCount: Int, onSaved: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
 
     var topic by remember { mutableStateOf("") }
     var count by remember { mutableFloatStateOf(5f) }
     var loading by remember { mutableStateOf(false) }
-    val cards = remember { mutableStateListOf<WordCard>() }
+    var deckName by remember { mutableStateOf("") }
+    val generated = remember { mutableStateListOf<WordCard>() }
     val checked = remember { mutableStateListOf<String>() }
-    var savedTopic by remember { mutableStateOf("") }
+    var topicNames by remember { mutableStateOf(listOf<String>()) }
+    var locating by remember { mutableStateOf(false) }
+    var nearTopics by remember { mutableStateOf(listOf<String>()) }
+    var placeName by remember { mutableStateOf("") }
 
-    fun generate(t: String) {
+    fun findNearMe() {
         scope.launch {
-            loading = true
-            try {
-                val result = withContext(Dispatchers.IO) { WordApi.generateDeck(t, count.toInt()) }
-                if (result.isEmpty()) {
-                    Toast.makeText(context, "No words found, try another topic", Toast.LENGTH_SHORT).show()
-                }
-                cards.clear()
-                cards.addAll(result)
-                checked.clear()
-                for (c in result) checked.add(c.word)
-            } catch (e: Exception) {
-                Log.e("techtech", "generate failed", e)
-                Toast.makeText(context, "Can't load words, check the internet connection", Toast.LENGTH_LONG).show()
-            }
-            loading = false
-        }
-    }
-
-    fun nearMe() {
-        scope.launch {
-            loading = true
-            val place = withContext(Dispatchers.IO) {
-                try {
-                    val location = LocationHelper.getLocation(context)
-                    if (location == null) null else LocationHelper.getPlace(context, location)
-                } catch (e: Exception) {
-                    Log.e("techtech", "location failed", e)
-                    null
-                }
-            }
-            loading = false
+            locating = true
+            val place = LocationHelper.getPlace(context)
+            locating = false
             if (place == null) {
-                Toast.makeText(context, "Can't find where you are, type a topic instead", Toast.LENGTH_LONG).show()
+                nearTopics = listOf("Travel & airport")
+                placeName = ""
+                snackbar.showSnackbar("Couldn't find your city, is location turned on?")
             } else {
-                Log.d("techtech", "location: ${place.city}, ${place.country}")
-                Toast.makeText(context, "You're in ${place.city}", Toast.LENGTH_SHORT).show()
-                topic = LocationHelper.topicFor(place)
-                generate(topic)
+                nearTopics = LocationHelper.topicsFor(place)
+                placeName = listOf(place.city, place.country).filter { it != "" }.joinToString(", ")
             }
         }
     }
 
-    val locationPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        if (result.values.any { it }) {
-            nearMe()
-        } else {
-            Toast.makeText(context, "Location permission is needed for Near me", Toast.LENGTH_SHORT).show()
-        }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) findNearMe()
+        else scope.launch { snackbar.showSnackbar("No location permission, you can still type a topic") }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Text(
-            stringResource(R.string.app_name),
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(stringResource(R.string.tagline))
-        Spacer(Modifier.height(16.dp))
+    LaunchedEffect(Unit) {
+        topicNames = withContext(Dispatchers.IO) { WordBank.getTopics(context).map { it.name } }
+    }
 
-        // topic dropdown, filtered by what you type
-        var menuOpen by remember { mutableStateOf(false) }
-        val typed = topic.trim()
-        fun matches(t: String) = typed == "" || t.contains(typed, ignoreCase = true)
-        val yourTopics = recentTopics.filter { matches(it) }
-        val popular = popularTopics.filter { matches(it) && yourTopics.none { y -> y.equals(it, ignoreCase = true) } }
-
-        ExposedDropdownMenuBox(
-            expanded = menuOpen,
-            onExpandedChange = { menuOpen = it }
-        ) {
-            OutlinedTextField(
-                value = topic,
-                onValueChange = {
-                    topic = it
-                    menuOpen = true
-                },
-                label = { Text("Topic") },
-                placeholder = { Text("e.g. shop, football, Dublin slang") },
-                singleLine = true,
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen) },
-                modifier = Modifier
-                    .menuAnchor(MenuAnchorType.PrimaryEditable)
-                    .fillMaxWidth()
-            )
-            ExposedDropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Near me") },
-                    leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        if (LocationHelper.hasPermission(context)) {
-                            nearMe()
-                        } else {
-                            locationPermission.launch(
-                                arrayOf(
-                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                    Manifest.permission.ACCESS_COARSE_LOCATION
-                                )
-                            )
-                        }
-                    }
-                )
-                if (yourTopics.isNotEmpty()) {
-                    MenuHeader("Your topics")
-                    for (t in yourTopics) {
-                        DropdownMenuItem(
-                            text = { Text(t) },
-                            leadingIcon = { Icon(Icons.Default.Star, contentDescription = null) },
-                            onClick = {
-                                topic = t
-                                menuOpen = false
-                                generate(t)
-                            }
-                        )
-                    }
+    Scaffold(
+        topBar = {
+            TopBar(title = "techtech") {
+                IconButton(onClick = { context.startActivity(Intent(context, LibraryActivity::class.java)) }) {
+                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = "My decks")
                 }
-                if (popular.isNotEmpty()) {
-                    MenuHeader("Popular")
-                    for (t in popular) {
-                        DropdownMenuItem(
-                            text = { Text(t) },
-                            onClick = {
-                                topic = t
-                                menuOpen = false
-                                generate(t)
-                            }
-                        )
-                    }
+                IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Settings")
                 }
             }
-        }
-        Spacer(Modifier.height(8.dp))
-
-        Text("Number of words: " + count.toInt())
-        Slider(
-            value = count,
-            onValueChange = { count = it },
-            valueRange = 3f..6f,
-            steps = 2
-        )
-
-        Button(
-            onClick = {
-                val t = topic.trim()
-                if (t.length < 2 || t.length > 40) {
-                    Toast.makeText(context, "Topic must be 2-40 characters", Toast.LENGTH_SHORT).show()
-                } else {
-                    generate(t)
-                }
-            },
-            enabled = !loading,
-            modifier = Modifier.fillMaxWidth()
+        },
+        snackbarHost = { SnackbarHost(snackbar) }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Generate")
-        }
-
-        if (loading) {
-            CircularProgressIndicator(modifier = Modifier.padding(8.dp))
-        }
-
-        LazyColumn(modifier = Modifier.weight(1f)) {
-            items(cards) { card ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (checked.contains(card.word)) checked.remove(card.word)
-                            else checked.add(card.word)
-                        }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
-                    Checkbox(
-                        checked = checked.contains(card.word),
-                        onCheckedChange = {
-                            if (it) checked.add(card.word) else checked.remove(card.word)
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text("Learn words in real context", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (savedCount == 0) "Pick a topic below to make your first deck"
+                            else "$savedCount words saved, $learnedCount learned",
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = { openCards(context, "all") }, enabled = savedCount > 0) {
+                            Text("Review all words")
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("New deck", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = topic,
+                            onValueChange = { if (it.length <= 40) topic = it },
+                            label = { Text("Topic") },
+                            placeholder = { Text("e.g. DevOps terms, pub slang") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (name in topicNames) {
+                                FilterChip(
+                                    selected = topic == name,
+                                    onClick = { topic = name },
+                                    label = { Text(name) }
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                                        PackageManager.PERMISSION_GRANTED
+                                if (ok) findNearMe() else permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            },
+                            enabled = !locating
+                        ) {
+                            Icon(Icons.Filled.LocationOn, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (locating) "Finding you..." else "Words near me")
+                        }
+                        if (nearTopics.isNotEmpty()) {
+                            Text(
+                                if (placeName != "") "Near you ($placeName):" else "Suggested:",
+                                fontSize = 13.sp,
+                                color = Color.Gray
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (n in nearTopics) {
+                                    FilterChip(selected = topic == n, onClick = { topic = n }, label = { Text(n) })
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text("Number of words: ${count.toInt()}")
+                        Slider(value = count, onValueChange = { count = it }, valueRange = 3f..8f, steps = 4)
+
+                        Button(
+                            onClick = {
+                                val t = topic.trim()
+                                if (t.length < 2) {
+                                    scope.launch { snackbar.showSnackbar("Type a topic first") }
+                                } else {
+                                    scope.launch {
+                                        loading = true
+                                        val found = withContext(Dispatchers.IO) {
+                                            WordBank.findTopic(WordBank.getTopics(context), t)
+                                        }
+                                        val saved = withContext(Dispatchers.IO) { DBHelper.get(context).savedWords() }
+                                        val result: List<WordCard>
+                                        val name: String
+                                        if (found != null) {
+                                            result = WordBank.pickWords(found, count.toInt(), saved)
+                                            name = found.name
+                                        } else {
+                                            // not in our word bank, get words from the internet
+                                            name = t.replaceFirstChar { it.uppercase() }
+                                            result = OnlineWords.generate(name, count.toInt(), saved)
+                                        }
+                                        generated.clear()
+                                        generated.addAll(result)
+                                        checked.clear()
+                                        checked.addAll(result.map { it.word })
+                                        deckName = name
+                                        loading = false
+                                        if (result.isEmpty() && found != null) {
+                                            snackbar.showSnackbar("You already saved all words from $name!")
+                                        } else if (result.isEmpty()) {
+                                            snackbar.showSnackbar("Couldn't get words for \"$t\", check your internet or try another topic")
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !loading,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (loading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text("Generate deck")
+                        }
+                    }
+                }
+            }
+
+            if (generated.isNotEmpty()) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "$deckName - pick your words (${checked.size}/${generated.size})",
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = {
+                            if (checked.size == generated.size) checked.clear()
+                            else {
+                                checked.clear()
+                                checked.addAll(generated.map { it.word })
+                            }
+                        }) {
+                            Text(if (checked.size == generated.size) "None" else "All")
+                        }
+                    }
+                }
+
+                items(generated, key = { it.word }) { card ->
+                    GeneratedRow(
+                        card = card,
+                        isChecked = checked.contains(card.word),
+                        onToggle = {
+                            if (checked.contains(card.word)) checked.remove(card.word) else checked.add(card.word)
                         }
                     )
-                    Column {
-                        Text(card.word, fontWeight = FontWeight.Bold)
-                        Text(card.meaning + " (" + card.level + ")", fontSize = 13.sp)
+                }
+
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { generated.clear() }, modifier = Modifier.weight(1f)) {
+                            Text("Clear")
+                        }
+                        Button(
+                            onClick = {
+                                val toSave = generated.filter { checked.contains(it.word) }
+                                scope.launch {
+                                    val db = DBHelper.get(context)
+                                    val added = withContext(Dispatchers.IO) { db.saveCards(deckName, toSave) }
+                                    val deckId = withContext(Dispatchers.IO) { db.getDeckId(deckName) }
+                                    val name = deckName
+                                    generated.clear()
+                                    onSaved()
+                                    val res = snackbar.showSnackbar(
+                                        "Saved $added new words to $name",
+                                        actionLabel = "Practise"
+                                    )
+                                    if (res == SnackbarResult.ActionPerformed) {
+                                        openCards(context, "deck", deckId, name)
+                                    }
+                                }
+                            },
+                            enabled = checked.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Save (${checked.size})")
+                        }
                     }
                 }
-                HorizontalDivider()
             }
-        }
-
-        if (cards.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {
-                        val toSave = cards.filter { checked.contains(it.word) }
-                        scope.launch {
-                            val added = withContext(Dispatchers.IO) {
-                                CardStorage.addCards(context, toSave)
-                            }
-                            Toast.makeText(context, "Saved $added cards", Toast.LENGTH_SHORT).show()
-                            savedTopic = toSave[0].topic
-                            onSaved()
-                        }
-                    },
-                    enabled = checked.size > 0,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Save (" + checked.size + ")")
-                }
-                OutlinedButton(
-                    onClick = {
-                        val intent = Intent(context, CardsActivity::class.java)
-                        intent.putExtra("mode", "deck")
-                        intent.putExtra("topic", savedTopic)
-                        context.startActivity(intent)
-                    },
-                    enabled = savedTopic != "",
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Practise deck")
-                }
-            }
-        }
-
-        OutlinedButton(
-            onClick = {
-                val intent = Intent(context, CardsActivity::class.java)
-                intent.putExtra("mode", "all")
-                context.startActivity(intent)
-            },
-            enabled = savedCount > 0,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Review all ($savedCount)")
         }
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-fun GenerateScreenPreview() {
-    TechtechTheme {
-        GenerateScreen(savedCount = 3, recentTopics = listOf("Shop"), onSaved = {})
+fun GeneratedRow(card: WordCard, isChecked: Boolean, onToggle: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onToggle() },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
+            Checkbox(checked = isChecked, onCheckedChange = { onToggle() })
+            Column(modifier = Modifier.weight(1f)) {
+                Text(card.word, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(card.meaning, fontSize = 14.sp, color = Color.Gray)
+            }
+            LevelBadge(card.level)
+        }
     }
 }

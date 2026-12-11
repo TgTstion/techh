@@ -2,9 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- for getting words for topics that are not in words.json -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- coarse is enough, we only need the city for the "words near me" topics -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <!-- needed for text to speech on android 11+ -->
     <queries>
@@ -29,14 +30,20 @@
             android:label="Settings"
             android:theme="@style/Theme.Techtech" />
         <activity
+            android:name=".LibraryActivity"
+            android:exported="false"
+            android:label="My decks"
+            android:theme="@style/Theme.Techtech" />
+        <activity
             android:name=".SentenceActivity"
             android:exported="false"
-            android:label="SentenceActivity"
+            android:label="My sentence"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Techtech" />
         <activity
             android:name=".CardsActivity"
             android:exported="false"
-            android:label="CardsActivity"
+            android:label="Cards"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.Techtech" />
         <activity
